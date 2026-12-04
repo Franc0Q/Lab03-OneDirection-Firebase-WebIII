@@ -1,0 +1,65 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function role() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role; }
+    function isAdmin() { return signedIn() && role() == 'admin'; }
+    function isTech() { return signedIn() && role() == 'tech'; }
+
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin() || isTech());
+      allow create: if signedIn() && request.auth.uid == uid
+                    && request.resource.data.role == 'user';
+      allow update: if isAdmin();
+    }
+
+    match /averias/{id} {
+      allow read: if signedIn() && (
+        isAdmin() ||
+        resource.data.userId == request.auth.uid ||
+        resource.data.techId == request.auth.uid
+      );
+      allow create: if signedIn() && request.resource.data.userId == request.auth.uid
+                    && request.resource.data.status == 'pendiente';
+      allow update: if isAdmin()
+        // técnico asignado
+        || (isTech() && resource.data.techId == request.auth.uid)
+        // usuario: solo conformidad cuando está resuelta
+        || (resource.data.userId == request.auth.uid
+            && resource.data.status == 'resuelta'
+            && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['status','conformity','rejectionReason','closedAt']));
+
+      match /registros/{rid} {
+        allow read: if signedIn() && (
+          isAdmin() ||
+          get(/databases/$(database)/documents/averias/$(id)).data.userId == request.auth.uid ||
+          get(/databases/$(database)/documents/averias/$(id)).data.techId == request.auth.uid
+        );
+        allow create: if isAdmin() || (isTech() &&
+          get(/databases/$(database)/documents/averias/$(id)).data.techId == request.auth.uid);
+      }
+    }
+
+    // Chat Técnico <-> Admin, grabado a nombre de la avería
+    // Cuando la avería está cerrada, el chat queda de solo lectura
+    match /chats/{averiaId} {
+      allow read: if isAdmin() || (isTech() &&
+        get(/databases/$(database)/documents/averias/$(averiaId)).data.techId == request.auth.uid);
+
+      allow write: if (isAdmin() || (isTech() &&
+          get(/databases/$(database)/documents/averias/$(averiaId)).data.techId == request.auth.uid))
+        && get(/databases/$(database)/documents/averias/$(averiaId)).data.status != 'cerrada';
+
+      match /messages/{mid} {
+        allow read: if isAdmin() || (isTech() &&
+          get(/databases/$(database)/documents/averias/$(averiaId)).data.techId == request.auth.uid);
+
+        allow create: if (isAdmin() || (isTech() &&
+            get(/databases/$(database)/documents/averias/$(averiaId)).data.techId == request.auth.uid))
+          && get(/databases/$(database)/documents/averias/$(averiaId)).data.status != 'cerrada';
+      }
+    }
+  }
+}

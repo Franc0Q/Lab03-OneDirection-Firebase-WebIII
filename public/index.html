@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Help Desk TI</title>
+    <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+    <header class="topbar">
+        <h1>🛠️ Help Desk TI</h1>
+        <div id="userbox" class="hidden">
+            <span id="whoami"></span>
+            <button id="btnLogout" class="btn ghost">Salir</button>
+        </div>
+    </header>
+
+    <main id="app">
+        <!-- LOGIN -->
+        <section id="authView" class="card narrow">
+            <h2 id="authTitle">Iniciar sesión</h2>
+            <form id="authForm">
+                <input id="aName" placeholder="Nombre completo" class="hidden" />
+                <input id="aDept" placeholder="Departamento" class="hidden" />
+                <input id="aEmail" type="email" placeholder="Correo" required />
+                <input id="aPass" type="password" placeholder="Contraseña (mín. 6)" required />
+                <button class="btn" type="submit">Continuar</button>
+            </form>
+            <p class="muted"><a href="#" id="toggleAuth">¿No tienes cuenta? Regístrate</a></p>
+            <p id="authMsg" class="error"></p>
+        </section>
+
+        <!-- APP -->
+        <section id="mainView" class="hidden">
+            <nav id="tabs" class="tabs"></nav>
+            <div id="content"></div>
+        </section>
+    </main>
+
+    <!-- MODAL DETALLE -->
+    <div id="modal" class="modal hidden">
+        <div class="modal-box">
+            <button id="closeModal" class="btn ghost close">✕</button>
+            <div id="modalBody"></div>
+        </div>
+    </div>
+
+    <script type="module" src="app.js"></script>
+</body>
+
+</html>
